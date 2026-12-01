@@ -228,7 +228,7 @@ class SodaPromptOutput:
         prompt = edited_prompt.strip() if use_edited else source_prompt
         if not prompt.strip():
             raise ValueError("输出为空：请先反推，或填写手动修订稿。")
-        source = core.parse_json(source_record) if source_record.strip() else {}
+        source = core.parse_json(source_record) if source_record and source_record.strip() else {}
         matches = source.get("selected_prompt", source.get("faithful_prompt")) == source_prompt
         validation = dict(source.get("validation", {})) if matches and not use_edited else {
             "passed": True, "problems": [], "warnings": ["手动稿或独立输入未做槽位校验，请对照图片检查。"]}
