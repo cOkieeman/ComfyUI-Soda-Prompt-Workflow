@@ -11,6 +11,15 @@ nodes = sys.modules["soda_test.suite_nodes"]
 
 
 class OutputTests(unittest.IsolatedAsyncioTestCase):
+    async def test_manual_edit_with_unevaluated_lazy_links(self):
+        node = nodes.SodaPromptOutput()
+        self.assertEqual(node.check_lazy_status(True, source_prompt=None, source_record=None), [])
+        with tempfile.TemporaryDirectory() as directory, patch.object(base.HOST, "get_user_directory", return_value=directory, create=True):
+            text, raw = await node.run(None, True, "handwritten", "Krea2", source_record=None,
+                                       adapt_to_target=False)
+        self.assertEqual(text, "handwritten")
+        self.assertEqual(json.loads(raw)["source_record"], {})
+
     async def test_off_preserves_source_and_validation(self):
         record = {"faithful_prompt": "source", "validation": {"passed": False, "problems": ["review"]}}
         text, raw = await nodes.SodaPromptOutput().run("source", False, "ignored", "Krea2", json.dumps(record), adapt_to_target=False)
