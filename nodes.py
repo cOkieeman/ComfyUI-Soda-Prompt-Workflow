@@ -8,12 +8,24 @@ import folder_paths
 from . import core, providers
 
 
+def user_root():
+    return Path(folder_paths.get_user_directory()) / "soda_prompt_workflow"
+
+
 def key_path():
-    return (
-        Path(folder_paths.get_user_directory())
-        / "soda_prompt_workflow"
-        / "secrets.toml"
-    )
+    return user_root() / "secrets.toml"
+
+
+def create_record_directory(target: str = "") -> Path:
+    root = user_root()
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    model = f"_{target}" if target else ""
+    directory = (root / "records" / f"{stamp}{model}_{uuid4().hex[:8]}").resolve()
+    output = Path(folder_paths.get_output_directory()).resolve()
+    if not directory.is_relative_to(root.parent.resolve()) or directory.is_relative_to(output):
+        raise ValueError("提示词归档必须在 ComfyUI 用户目录内，且不能位于 output 下。")
+    directory.mkdir(parents=True)
+    return directory
 
 
 class SodaDeepSeekObserve:
@@ -203,14 +215,7 @@ class SodaSavePromptRecord:
         target = record.get("target_model")
         if target not in core.PROFILES:
             raise ValueError("归档记录中的目标模型无效。")
-        output_root = Path(folder_paths.get_output_directory()).resolve()
-        parent = (output_root / "soda_prompt_workflow").resolve()
-        if not parent.is_relative_to(output_root):
-            raise ValueError("归档目录必须位于 ComfyUI output 内。")
-        parent.mkdir(exist_ok=True)
-        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        directory = parent / f"{stamp}_{target}_{uuid4().hex[:8]}"
-        directory.mkdir()
+        directory = create_record_directory(target)
         (directory / "record.json").write_text(
             json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8"
         )

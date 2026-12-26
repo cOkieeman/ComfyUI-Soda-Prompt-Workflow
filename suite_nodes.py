@@ -2,17 +2,10 @@
 from datetime import datetime, timezone
 import hashlib
 from pathlib import Path
-from uuid import uuid4
-
-import folder_paths
 
 from . import core, providers, local_pipeline as local, suite, target_prompt as target_adapter
-from .nodes import key_path
+from .nodes import create_record_directory, key_path, user_root
 from .preset_config import read_preset
-
-
-def user_root():
-    return Path(folder_paths.get_user_directory()) / "soda_prompt_workflow"
 
 
 async def call(stage, messages, refresh, timeout, max_tokens):
@@ -342,11 +335,7 @@ class SodaSuiteRecord:
         if validation.get("warnings"):
             status += "\n" + "; ".join(validation["warnings"])
         if save:
-            base = Path(folder_paths.get_output_directory()).resolve()
-            destination = (base / "soda_prompt_workflow" / (datetime.now().strftime("%Y%m%d_%H%M%S") + "_" + uuid4().hex[:8])).resolve()
-            if not destination.is_relative_to(base):
-                raise ValueError("归档必须位于 output 内。")
-            destination.mkdir(parents=True)
+            destination = create_record_directory()
             (destination / "record.json").write_text(suite.dump(value), encoding="utf-8")
             for field in ("faithful_prompt", "expanded_prompt", "selected_prompt"):
                 if isinstance(value.get(field), str) and value[field]:
