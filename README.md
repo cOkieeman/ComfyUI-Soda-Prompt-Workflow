@@ -2,7 +2,7 @@
 
 独立的 ComfyUI 提示词工作台：从本地图片、PNG 原词、作者画廊、DFlow 或文字需求开始，完成原词读取、反推、OC 处理、可选扩写、人工修订与归档。
 
-导入 `workflows/Soda-Prompt-Workbench.json`，14个节点、19条连接。最终正负面文本可复制或连接到自己的生图工作流。
+导入[标准工作台](workflows/Soda-Prompt-Workbench.json)或[本地 Qwen 反推版](workflows/Soda-Prompt-Workbench-本地Qwen反推版.json)，两份工作流均有 16 个节点、23 条连接。最终正负面文本可复制或连接到自己的生图工作流。
 
 ## 安装
 
@@ -14,7 +14,7 @@ git clone https://github.com/cOkieeman/ComfyUI-Soda-Prompt-Workflow.git
 python -m pip install -r ComfyUI-Soda-Prompt-Workflow/requirements.txt
 ```
 
-Windows portable 用户把 python 换成 python_embeded/python.exe 的实际路径。重启 ComfyUI、刷新网页，再导入工作流。
+如果当前终端的 `python` 指向其他环境，请改用运行 ComfyUI 的 Python 解释器完整路径。安装后重启 ComfyUI、刷新网页，再导入工作流。
 
 工作流预览依赖 [comfyui-custom-scripts](https://github.com/pythongosssss/ComfyUI-Custom-Scripts)。TIPO 路线依赖 [z-tipo-extension](https://github.com/KohakuBlueleaf/z-tipo-extension) 及其推理依赖。画廊路线需要提供 DanbooruGalleryNode 和 Comfy.DanbooruGallery 接口的作者插件；后继 Aaalice-Nodes 的兼容性尚未验证。未选中的画廊分支不执行。Easy-Use 和 rgthree 不是这张工作台的必需依赖。
 
@@ -25,7 +25,7 @@ Windows portable 用户把 python 换成 python_embeded/python.exe 的实际路�
 3. **③ 前后缀 / OC**：本地拼接前后缀；OC 替换需开关和设定。前后缀保留已识别标签的结构记录，OC 改写后不复用可能过时的标签。
 4. **④ 扩写选择**：关闭、TIPO、K2 七层英文或 DFlow 中文。默认关闭，一次只执行选中的路线。
 5. **⑤ 目标适配**：点击 **Anima / Krea2 / Qwen 2.1** 快捷按钮，再运行工作流，最终只输出所选模型的提示词。Anima 是标签＋英文短描述，Krea2 是英文自然语言，Qwen2.1 是中文自然语言。首次适配使用当前 AI 服务，相同输入、目标和服务复用缓存；不改上游反推与扩写规则。手动输入也可适配；关闭 adapt_to_target 后原样输出。Anima 的512 token是可调整的长度偏好，0表示不限制，超预算不截断。
-6. **输出与归档**：正负面分别输出。归档默认开启，DFlow 回写默认关闭。不同页签不能跨页连线，需复制模块进入生图流或复制最终文本。
+6. **输出与归档**：正负面分别输出。两份工作台默认把完整记录与最终稿保存到用户目录，关闭 `save` 后只显示校验状态。DFlow 回写默认关闭。不同页签不能跨页连线，需复制模块进入生图流或复制最终文本。
 
 PNG 的 A1111 parameters 优先。ComfyUI 图仅在已支持采样器直接连接字面文本编码节点、且各采样器结果一致时提取正负面词。复杂连接或多套不同词保留清单和警告，返回空原词，不把负面词拼进正面词。
 
@@ -54,7 +54,11 @@ Anima WD + Flash 的逐标签核验决定是标签保留依据。槽位漏词、
 
 TIPO 使用一次性独立进程，超时或取消时终止，结束后释放进程持有的显存。每个 ComfyUI 事件循环一次只启动一个 TIPO 进程，等待计入超时，模型启动有额外开销。
 
-归档在 ComfyUI/output/soda_prompt_workflow，保留来源、原稿、扩写、手动稿、最终适配稿与省略说明。不同模型各自缓存，切换目标不必重做反推；改变⑤的 refresh 才重做该目标适配。格式校验不保证视觉准确性，请核对人物、服装、动作和场景。规则依据与范围见 [MODEL-PROMPTS.md](MODEL-PROMPTS.md)。
+提示词记录属于插件数据，存放在 ComfyUI 用户目录下，默认位置为 `ComfyUI/user/soda_prompt_workflow/records/`。每次保存都会在这里创建独立目录，包含 `record.json` 和对应的提示词文本，保留来源、原稿、扩写、手动稿、最终适配稿与省略说明。工作台的校验状态会显示实际路径。
+
+旧版「保存提示词记录」节点仍默认关闭，开启后也写入同一位置。两个节点都不会在共享出图目录 `output` 下创建归档。如果归档路径指向 `output` 内部，节点会在写入前报错。已有归档不会自动迁移。
+
+不同模型各自缓存，切换目标不必重做反推；改变⑤的 refresh 才重做该目标适配。格式校验不保证视觉准确性，请核对人物、服装、动作和场景。规则依据与范围见 [MODEL-PROMPTS.md](MODEL-PROMPTS.md)。
 
 ## 开发
 
@@ -62,7 +66,7 @@ TIPO 使用一次性独立进程，超时或取消时终止，结束后释放进
 python tests/run_tests.py
 ```
 
-前端预览、快捷按钮与服务配置回归测试另用 Node.js 运行：`node --test tests/test_materials_frontend.mjs tests/test_target_frontend.mjs tests/test_services_frontend.mjs`，不需要安装 npm 依赖。
+前端回归测试使用 `node --test tests/test_local_vlm_frontend.mjs tests/test_materials_frontend.mjs tests/test_target_frontend.mjs tests/test_services_frontend.mjs`，不需要安装 npm 依赖。
 
 离线测试不读取真实密钥、不调用付费API、不下载模型。自动测试配置在 `.github/workflow-templates/offline-tests.yml`，使用 CPU PyTorch；当前发布凭据缺少 workflow 权限，模板尚未启用。具有相应权限后将它复制到 `.github/workflows/tests.yml` 可启用。验证边界见 [VERIFICATION.md](VERIFICATION.md)。自建代码采用 MIT，第三方资产见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [SOURCES.md](SOURCES.md)。
 # 标签整理

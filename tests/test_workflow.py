@@ -41,7 +41,7 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         HOST.get_user_directory = lambda: self.temp.name
-        HOST.get_output_directory = lambda: self.temp.name
+        HOST.get_output_directory = lambda: str(Path(self.temp.name) / "output")
         self.env = patch.dict(os.environ, {"DEEPSEEK_API_KEY": "test-only-not-a-real-key"})
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -104,13 +104,17 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(messages[1]["content"][1]["type"], "image_url")
         self.assertEqual(output[0], output[1])
         self.assertEqual(output[2], "")
+        shared = Path(HOST.get_output_directory())
+        shared.mkdir()
         saved = nodes.SodaSavePromptRecord().save_record(output[3], True)[0]
+        self.assertEqual(Path(saved).parent, Path(self.temp.name).resolve() / "soda_prompt_workflow" / "records")
         self.assertEqual((Path(saved) / "faithful.txt").read_text(encoding="utf-8"), output[1])
         record = (Path(saved) / "record.json").read_text(encoding="utf-8")
         self.assertNotIn("test-only-not-a-real-key", record)
         self.assertNotIn("base64", record)
         second = nodes.SodaSavePromptRecord().save_record(output[3], True)[0]
         self.assertNotEqual(saved, second)
+        self.assertEqual(list(shared.iterdir()), [])
 
     async def test_expanded_output_preserves_faithful(self):
         observation = json.dumps({"description": "A box.", "uncertainties": []})
@@ -122,7 +126,10 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result[1], response["faithful_prompt"])
 
     def test_disabled_save_does_not_create_files(self):
-        nodes.SodaSavePromptRecord().save_record("unused", False)
+        node = nodes.SodaSavePromptRecord()
+        default = node.INPUT_TYPES()["required"]["save"][1]["default"]
+        self.assertIs(default, False)
+        node.save_record("unused", default)
         self.assertEqual(list(Path(self.temp.name).iterdir()), [])
 
     def test_archive_rejects_path_in_target(self):

@@ -12,10 +12,10 @@
 
 需要支持 `Qwen35ChatHandler` 的 llama-cpp-python。本机实际验证版本为 [JamePeng 0.4.1 CUDA13 Windows轮子](https://github.com/JamePeng/llama-cpp-python/releases/tag/v0.4.1-cu130-win-20260926)。选择与自己的Python版本、系统和CUDA兼容的文件。该功能不依赖其他插件的节点接口，不会升级已有TIPO运行库。
 
-可以将轮子单独安装到目录，再填入配置窗口。例如Windows portable Python3.13：
+可以用运行 ComfyUI 的 Python 把轮子安装到独立目录，再将该目录填入配置窗口。以下示例适用于 Windows 上的 Python 3.13，请将路径换成实际路径。
 
 ```powershell
-& '你的ComfyUI_windows_portable\python_embeded\python.exe' -m pip install --no-deps --target '你的ComfyUI\user\soda_prompt_workflow\local-vlm-runtime' '已下载的cp313-win_amd64.whl'
+& '你的Python环境\python.exe' -m pip install --no-deps --target '你的ComfyUI用户目录\soda_prompt_workflow\local-vlm-runtime' '已下载的cp313-win_amd64.whl'
 ```
 
 目录中应有 `llama_cpp/__init__.py`。PyTorch使用已有ComfyUI环境；不添加全局llama-cpp依赖。模型、运行库均不随插件分发，节点不会联网下载。
